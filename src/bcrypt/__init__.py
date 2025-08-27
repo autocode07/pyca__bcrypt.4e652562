@@ -43,21 +43,35 @@ def _normalize_prefix(salt):
     return _normalize_re.sub(b"$2b$", salt)
 
 
-def gensalt(rounds=12, prefix=b"2b"):
-    if prefix not in (b"2a", b"2b"):
-        raise ValueError("Supported prefixes are b'2a' or b'2b'")
-
+def gensalt(rounds=12, prefix=b'2b'):
+    if not isinstance(rounds, int):
+        raise TypeError("rounds must be an integer")
+    
     if rounds < 4 or rounds > 31:
-        raise ValueError("Invalid rounds")
-
-    salt = os.urandom(16)
-    output = _bcrypt.ffi.new("unsigned char[]", 30)
-    _bcrypt.lib.encode_base64(output, salt, len(salt))
-
-    return (
-        b"$" + prefix + b"$" + ("%2.2u" % rounds).encode("ascii") + b"$" +
-        _bcrypt.ffi.string(output)
-    )
+        raise ValueError("rounds must be between 4 and 31")
+    
+    if not isinstance(prefix, bytes):
+        raise TypeError("prefix must be bytes")
+    
+    # Generate random salt bytes (16 bytes for bcrypt)
+    salt_bytes = os.urandom(16)
+    
+    # Use bcrypt's gensalt function
+    salt = _bcrypt.ffi.new("char[]", 64)  # Buffer for the salt string
+    ret = _bcrypt.lib.bcrypt_gensalt(rounds, salt_bytes, len(salt_bytes), salt)
+    
+    if ret != 0:
+        raise ValueError("Unable to generate salt")
+    
+    generated_salt = _bcrypt.ffi.string(salt)
+    
+    # Replace the prefix if different from default
+    if prefix != b'2b':
+        # Replace $2b$ with the requested prefix
+        if generated_salt.startswith(b'$2b$'):
+            generated_salt = b'$' + prefix + b'$' + generated_salt[4:]
+    
+    return generated_salt
 
 
 def hashpw(password, salt):
