@@ -49,8 +49,6 @@ def gensalt(rounds=12, prefix=b"2b"):
 
     if rounds < 4 or rounds > 31:
         raise ValueError("Invalid rounds")
-
-    salt = os.urandom(16)
     output = _bcrypt.ffi.new("unsigned char[]", 30)
     _bcrypt.lib.encode_base64(output, salt, len(salt))
 
