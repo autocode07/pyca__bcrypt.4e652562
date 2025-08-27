@@ -97,25 +97,31 @@ def checkpw(password, hashed_password):
 
 
 def kdf(password, salt, desired_key_bytes, rounds):
+    """TODO: Implement this function"""
     if isinstance(password, six.text_type) or isinstance(salt, six.text_type):
         raise TypeError("Unicode-objects must be encoded before hashing")
 
-    if len(password) == 0 or len(salt) == 0:
-        raise ValueError("password and salt must not be empty")
-
-    if desired_key_bytes <= 0 or desired_key_bytes > 512:
-        raise ValueError("desired_key_bytes must be 1-512")
+    if b"\x00" in password or b"\x00" in salt:
+        raise ValueError("password and salt may not contain NUL bytes")
 
     if rounds < 1:
-        raise ValueError("rounds must be 1 or more")
+        raise ValueError("rounds must be >= 1")
 
-    key = _bcrypt.ffi.new("uint8_t[]", desired_key_bytes)
-    res = _bcrypt.lib.bcrypt_pbkdf(
-        password, len(password), salt, len(salt), key, len(key), rounds
+    if desired_key_bytes < 1 or desired_key_bytes > (1 << 30):
+        raise ValueError("desired_key_bytes must be 1 to 1 << 30")
+
+    key = _bcrypt.ffi.new("unsigned char[]", desired_key_bytes)
+    retval = _bcrypt.lib.bcrypt_pbkdf(
+        password, len(password),
+        salt, len(salt),
+        key, desired_key_bytes,
+        rounds
     )
-    _bcrypt_assert(res == 0)
 
-    return _bcrypt.ffi.buffer(key, desired_key_bytes)[:]
+    if retval != 0:
+        raise ValueError("bcrypt_pbkdf failed")
+
+    return _bcrypt.ffi.buffer(key)[:]
 
 
 def _bcrypt_assert(ok):
