@@ -61,21 +61,24 @@ def gensalt(rounds=12, prefix=b"2b"):
 
 
 def hashpw(password, salt):
+    """TODO: Implement this function"""
     if isinstance(password, six.text_type) or isinstance(salt, six.text_type):
         raise TypeError("Unicode-objects must be encoded before hashing")
 
-    if b"\x00" in password:
-        raise ValueError("password may not contain NUL bytes")
+    if b"\x00" in password or b"\x00" in salt:
+        raise ValueError("password and salt may not contain NUL bytes")
 
+    # If the user supplies a $2y$ prefix we normalize to $2b$
     salt = _normalize_prefix(salt)
 
-    hashed = _bcrypt.ffi.new("unsigned char[]", 128)
-    retval = _bcrypt.lib.bcrypt_hashpass(password, salt, hashed, len(hashed))
+    # Allocate buffer for the result
+    output = _bcrypt.ffi.new("char[]", 64)
+    
+    # Call the bcrypt hashing function
+    ret = _bcrypt.lib.bcrypt_hashpw(password, salt, output)
+    _bcrypt_assert(ret == 0)
 
-    if retval != 0:
-        raise ValueError("Invalid salt")
-
-    return _bcrypt.ffi.string(hashed)
+    return _bcrypt.ffi.string(output)
 
 
 def checkpw(password, hashed_password):
