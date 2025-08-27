@@ -110,9 +110,6 @@ def kdf(password, salt, desired_key_bytes, rounds):
         raise ValueError("rounds must be 1 or more")
 
     key = _bcrypt.ffi.new("uint8_t[]", desired_key_bytes)
-    res = _bcrypt.lib.bcrypt_pbkdf(
-        password, len(password), salt, len(salt), key, len(key), rounds
-    )
     _bcrypt_assert(res == 0)
 
     return _bcrypt.ffi.buffer(key, desired_key_bytes)[:]
