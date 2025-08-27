@@ -70,7 +70,6 @@ def hashpw(password, salt):
     salt = _normalize_prefix(salt)
 
     hashed = _bcrypt.ffi.new("unsigned char[]", 128)
-    retval = _bcrypt.lib.bcrypt_hashpass(password, salt, hashed, len(hashed))
 
     if retval != 0:
         raise ValueError("Invalid salt")
