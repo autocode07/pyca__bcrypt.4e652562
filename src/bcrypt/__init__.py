@@ -106,9 +106,6 @@ def kdf(password, salt, desired_key_bytes, rounds):
     if desired_key_bytes <= 0 or desired_key_bytes > 512:
         raise ValueError("desired_key_bytes must be 1-512")
 
-    if rounds < 1:
-        raise ValueError("rounds must be 1 or more")
-
     key = _bcrypt.ffi.new("uint8_t[]", desired_key_bytes)
     res = _bcrypt.lib.bcrypt_pbkdf(
         password, len(password), salt, len(salt), key, len(key), rounds
