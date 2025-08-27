@@ -79,21 +79,18 @@ def hashpw(password, salt):
 
 
 def checkpw(password, hashed_password):
-    if (isinstance(password, six.text_type) or
-            isinstance(hashed_password, six.text_type)):
+    """TODO: Implement this function"""
+    if isinstance(password, six.text_type) or isinstance(hashed_password, six.text_type):
         raise TypeError("Unicode-objects must be encoded before checking")
 
-    if b"\x00" in password or b"\x00" in hashed_password:
-        raise ValueError(
-            "password and hashed_password may not contain NUL bytes"
-        )
+    if b"\x00" in password:
+        raise ValueError("password may not contain NUL bytes")
 
-    # If the user supplies a $2y$ prefix we normalize to $2b$
     hashed_password = _normalize_prefix(hashed_password)
 
-    ret = hashpw(password, hashed_password)
-
-    return _bcrypt.lib.timingsafe_bcmp(ret, hashed_password, len(ret)) == 0
+    retval = _bcrypt.lib.bcrypt_checkpass(password, hashed_password)
+    
+    return retval == 0
 
 
 def kdf(password, salt, desired_key_bytes, rounds):
